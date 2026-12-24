@@ -3,14 +3,64 @@
   "repo": "bocchi66/bocchi66",
   "branch": "main",
   "image": {
-    "path": "anon.webp",
-    "matting": "auto",
-    "white_sat_threshold": 0.12,
-    "color_dist_threshold": 55,
-    "hue_tolerance": 0.08,
-    "min_component_ratio": 0.03,
-    "grid_cols": 46,
-    "grid_rows": 58
+    "active": "anon2",
+    "presets": {
+      "anon": {
+        "path": "image/anon.webp",
+        "matting": "color",
+        "color_dist_threshold": 55,
+        "hue_tolerance": 0.08,
+        "min_component_ratio": 0.03,
+        "fill_bottom_hem": true,
+        "grid_cols": 46,
+        "grid_rows": 58
+      },
+      "anon-soyo": {
+        "path": "image/anon-soyo.png",
+        "matting": "color",
+        "color_dist_threshold": 48,
+        "hue_tolerance": 0.06,
+        "bg_val_tolerance": 0.22,
+        "min_component_ratio": 0.03,
+        "fill_bottom_hem": false,
+        "grid_cols": 44,
+        "grid_rows": 58
+      },
+      "anon2": {
+        "path": "image/anon2.png",
+        "matting": "none",
+        "corner_radius": 0.12,
+        "grid_cols": 44,
+        "grid_rows": 44
+      },
+      "anon3": {
+        "path": "image/anon3.jpg",
+        "matting": "none",
+        "corner_radius": 0.12,
+        "grid_cols": 44,
+        "grid_rows": 44
+      },
+      "soyo": {
+        "path": "image/soyo.jpg",
+        "matting": "white",
+        "white_sat_threshold": 0.12,
+        "min_component_ratio": 0.03,
+        "fill_bottom_hem": false,
+        "grid_cols": 44,
+        "grid_rows": 44
+      },
+      "soyo2": {
+        "path": "image/soyo2.jpg",
+        "matting": "color",
+        "color_dist_threshold": 68,
+        "hue_tolerance": 0.06,
+        "bg_val_tolerance": 0.25,
+        "min_component_ratio": 0.03,
+        "fill_bottom_hem": false,
+        "grid_cols": 48,
+        "grid_rows": 38
+      }
+    }
   },
   "terminal": {
     "host": "github",

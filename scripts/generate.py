@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import colorsys
 import datetime as dt
 import hashlib
@@ -30,6 +31,7 @@ except ImportError:
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT_DIR / "profile.config.json"
 ASSETS_DIR = ROOT_DIR / "assets"
+PREVIEWS_DIR = ROOT_DIR / "previews"
 README_PATH = ROOT_DIR / "README.md"
 
 FONT_STACK = (
@@ -332,8 +334,9 @@ def extract_foreground_mask(
     color_dist_threshold: float = 55.0,
     hue_tolerance: float = 0.08,
     min_component_ratio: float = 0.03,
+    bg_val_tolerance: float = 0.28,
 ) -> tuple[Image.Image, list[list[bool]]]:
-    """Remove background (saturation-based for white/gray, flood+components for color) and return resized RGBA + fg mask."""
+    """Remove background (saturation-based for white/gray, flood+components for color, or none) and return resized RGBA + fg mask."""
     rgba = img.convert("RGBA")
     w, h = rgba.size
     max_dim = 360
@@ -343,18 +346,20 @@ def extract_foreground_mask(
         h = max(1, int(round(h * scale)))
         rgba = rgba.resize((w, h), Image.Resampling.LANCZOS)
 
+    if matting == "none":
+        return rgba, [[True] * w for _ in range(h)]
+
     pixels = list(rgba.get_flattened_data() if hasattr(rgba, "get_flattened_data") else rgba.getdata())
 
-    # Sample border strip to detect background color
+    # Sample top edge & upper-half side borders to detect background color cleanly
     border_samples: list[tuple[int, int, int]] = []
     step_x = max(1, w // 24)
     step_y = max(1, h // 24)
     for x in range(0, w, step_x):
-        for y in (0, h - 1):
-            r, g, b, a = pixels[y * w + x]
-            if a >= 16:
-                border_samples.append((r, g, b))
-    for y in range(0, h, step_y):
+        r, g, b, a = pixels[x]
+        if a >= 16:
+            border_samples.append((r, g, b))
+    for y in range(0, max(1, h // 2), step_y):
         for x in (0, w - 1):
             r, g, b, a = pixels[y * w + x]
             if a >= 16:
@@ -384,8 +389,8 @@ def extract_foreground_mask(
         dist = math.sqrt((r - br) ** 2 + (g - bg_c) ** 2 + (b - bb) ** 2)
         if dist < color_dist_threshold:
             return True
-        h_p, s_p, _ = _rgb_to_hsv(r, g, b)
-        return s_p > 0.25 and _circular_hue_dist(h_p, bh) < hue_tolerance
+        h_p, s_p, v_p = _rgb_to_hsv(r, g, b)
+        return s_p > 0.25 and abs(v_p - bv) <= bg_val_tolerance and _circular_hue_dist(h_p, bh) < hue_tolerance
 
     # 4-connected BFS flood fill from all image borders
     is_bg = [False] * (w * h)
@@ -442,7 +447,12 @@ def extract_foreground_mask(
                     is_bg[i] = True
                     continue
                 h_p, s_p, v_p = _rgb_to_hsv(r, g, b)
-                if s_p > 0.20 and v_p > 0.48 and _circular_hue_dist(h_p, bh) < hue_tolerance:
+                if (
+                    s_p > 0.20
+                    and v_p > 0.48
+                    and abs(v_p - bv) <= bg_val_tolerance
+                    and _circular_hue_dist(h_p, bh) < hue_tolerance
+                ):
                     is_bg[i] = True
 
         # 1px anti-aliased fringe erosion for pixels adjacent to background with residual bg hue spill
@@ -553,6 +563,7 @@ def render_dot_matrix_svg_group(
             color_dist_threshold=float(img_cfg.get("color_dist_threshold", 55)),
             hue_tolerance=float(img_cfg.get("hue_tolerance", 0.08)),
             min_component_ratio=float(img_cfg.get("min_component_ratio", 0.03)),
+            bg_val_tolerance=float(img_cfg.get("bg_val_tolerance", 0.28)),
         )
     else:
         rgba, mask = cached_mask
@@ -598,14 +609,13 @@ def render_dot_matrix_svg_group(
     offset_x = box_x + (box_w - cols * pitch) / 2.0
     offset_y = box_y + (box_h - rows * pitch) / 2.0
 
-    # Detect background mode & hue from border strip for color de-fringing
+    # Detect background mode & hue from upper border strip for color de-fringing
     b_samples: list[tuple[int, int, int]] = []
     for bx in range(0, w, max(1, w // 24)):
-        for by in (0, h - 1):
-            r, g, b, a = pixels[by * w + bx]
-            if a >= 16:
-                b_samples.append((r, g, b))
-    for by in range(0, h, max(1, h // 24)):
+        r, g, b, a = pixels[bx]
+        if a >= 16:
+            b_samples.append((r, g, b))
+    for by in range(0, max(1, h // 2), max(1, h // 24)):
         for bx in (0, w - 1):
             r, g, b, a = pixels[by * w + bx]
             if a >= 16:
@@ -665,66 +675,82 @@ def render_dot_matrix_svg_group(
             else:
                 grid[gy][gx] = (fg_r // fg_count, fg_g // fg_count, fg_b // fg_count)
 
-    # 2x2 morphological opening: prune 1-dot-wide stray hair tendrils & bottom-left spikes
-    keep = [[False] * cols for _ in range(rows)]
-    for y in range(rows - 1):
-        for x in range(cols - 1):
-            if (
-                grid[y][x] is not None
-                and grid[y][x + 1] is not None
-                and grid[y + 1][x] is not None
-                and grid[y + 1][x + 1] is not None
-            ):
-                keep[y][x] = True
-                keep[y][x + 1] = True
-                keep[y + 1][x] = True
-                keep[y + 1][x + 1] = True
-    for y in range(rows):
-        for x in range(cols):
-            if not keep[y][x]:
-                grid[y][x] = None
+    if bg_mode == "none":
+        # Rounded-rectangle corner clipping for full-frame anime screencaps
+        r_frac = max(0.0, min(0.5, float(img_cfg.get("corner_radius", 0.12))))
+        rad_cells = r_frac * min(cols, rows)
+        if rad_cells > 0.5:
+            for y in range(rows):
+                for x in range(cols):
+                    cx_c = x + 0.5
+                    cy_c = y + 0.5
+                    dx = max(0.0, rad_cells - cx_c, cx_c - (cols - rad_cells))
+                    dy = max(0.0, rad_cells - cy_c, cy_c - (rows - rad_cells))
+                    if dx * dx + dy * dy > rad_cells * rad_cells:
+                        grid[y][x] = None
+    else:
+        if bg_mode == "color":
+            # 2x2 morphological opening: prune 1-dot-wide stray hair tendrils & bottom-left spikes
+            keep = [[False] * cols for _ in range(rows)]
+            for y in range(rows - 1):
+                for x in range(cols - 1):
+                    if (
+                        grid[y][x] is not None
+                        and grid[y][x + 1] is not None
+                        and grid[y + 1][x] is not None
+                        and grid[y + 1][x + 1] is not None
+                    ):
+                        keep[y][x] = True
+                        keep[y][x + 1] = True
+                        keep[y + 1][x] = True
+                        keep[y + 1][x + 1] = True
+            for y in range(rows):
+                for x in range(cols):
+                    if not keep[y][x]:
+                        grid[y][x] = None
 
-    # Keep only largest 4-connected component on dot grid
-    g_vis = [[False] * cols for _ in range(rows)]
-    g_comps: list[list[tuple[int, int]]] = []
-    for y in range(rows):
-        for x in range(cols):
-            if grid[y][x] is not None and not g_vis[y][x]:
-                comp_pts: list[tuple[int, int]] = []
-                gq: deque[tuple[int, int]] = deque([(x, y)])
-                g_vis[y][x] = True
-                while gq:
-                    cx_g, cy_g = gq.popleft()
-                    comp_pts.append((cx_g, cy_g))
-                    for nx, ny in ((cx_g - 1, cy_g), (cx_g + 1, cy_g), (cx_g, cy_g - 1), (cx_g, cy_g + 1)):
-                        if 0 <= nx < cols and 0 <= ny < rows and grid[ny][nx] is not None and not g_vis[ny][nx]:
-                            g_vis[ny][nx] = True
-                            gq.append((nx, ny))
-                g_comps.append(comp_pts)
-    if len(g_comps) > 1:
-        largest_pts = set(max(g_comps, key=len))
+        # Keep only largest 4-connected component on dot grid
+        g_vis = [[False] * cols for _ in range(rows)]
+        g_comps: list[list[tuple[int, int]]] = []
         for y in range(rows):
             for x in range(cols):
-                if (x, y) not in largest_pts:
-                    grid[y][x] = None
+                if grid[y][x] is not None and not g_vis[y][x]:
+                    comp_pts: list[tuple[int, int]] = []
+                    gq: deque[tuple[int, int]] = deque([(x, y)])
+                    g_vis[y][x] = True
+                    while gq:
+                        cx_g, cy_g = gq.popleft()
+                        comp_pts.append((cx_g, cy_g))
+                        for nx, ny in ((cx_g - 1, cy_g), (cx_g + 1, cy_g), (cx_g, cy_g - 1), (cx_g, cy_g + 1)):
+                            if 0 <= nx < cols and 0 <= ny < rows and grid[ny][nx] is not None and not g_vis[ny][nx]:
+                                g_vis[ny][nx] = True
+                                gq.append((nx, ny))
+                    g_comps.append(comp_pts)
+        if len(g_comps) > 1:
+            largest_pts = set(max(g_comps, key=len))
+            for y in range(rows):
+                for x in range(cols):
+                    if (x, y) not in largest_pts:
+                        grid[y][x] = None
 
-    # Fill bottom-hem overhangs (extends left hair & bottom edge smoothly down to the hem)
-    start_y = max(1, int(rows * 0.84))
-    for y in range(start_y, rows):
-        for x in range(cols):
-            if grid[y][x] is None and grid[y - 1][x] is not None:
-                above = grid[y - 1][x]
-                assert above is not None
-                if x + 1 < cols and grid[y][x + 1] is not None:
-                    right = grid[y][x + 1]
-                    assert right is not None
-                    grid[y][x] = (
-                        (above[0] * 3 + right[0]) // 4,
-                        (above[1] * 3 + right[1]) // 4,
-                        (above[2] * 3 + right[2]) // 4,
-                    )
-                else:
-                    grid[y][x] = above
+        # Optional bottom-hem overhang fill (e.g. anon.webp)
+        if bool(img_cfg.get("fill_bottom_hem", False)):
+            start_y = max(1, int(rows * 0.84))
+            for y in range(start_y, rows):
+                for x in range(cols):
+                    if grid[y][x] is None and grid[y - 1][x] is not None:
+                        above = grid[y - 1][x]
+                        assert above is not None
+                        if x + 1 < cols and grid[y][x + 1] is not None:
+                            right = grid[y][x + 1]
+                            assert right is not None
+                            grid[y][x] = (
+                                (above[0] * 3 + right[0]) // 4,
+                                (above[1] * 3 + right[1]) // 4,
+                                (above[2] * 3 + right[2]) // 4,
+                            )
+                        else:
+                            grid[y][x] = above
 
     # Final background-hue spill guard on emitted dots
     if bg_mode == "color":
@@ -1130,36 +1156,71 @@ def build_readme(cfg: dict[str, Any], hashes: dict[str, str]) -> str:
     )
 
 
+def resolve_image_config(cfg: dict[str, Any], override_name: str | None = None) -> tuple[str, dict[str, Any]]:
+    """Resolve active image preset (supports named preset, 'daily' rotation, or legacy flat config)."""
+    raw_img = cfg["image"]
+    if "presets" not in raw_img:
+        return "default", raw_img
+
+    presets: dict[str, dict[str, Any]] = raw_img["presets"]
+    names = list(presets.keys())
+    if not names:
+        raise ValueError("image.presets in profile.config.json is empty.")
+
+    target = override_name or str(raw_img.get("active", names[0]))
+    if target == "daily":
+        day_idx = dt.datetime.now(dt.timezone.utc).timetuple().tm_yday
+        target = names[day_idx % len(names)]
+
+    if target not in presets:
+        raise ValueError(f"Unknown image preset '{target}'. Available presets: {', '.join(names)}")
+    return target, presets[target]
+
+
+def render_preset_neofetch(
+    cfg: dict[str, Any],
+    data: dict[str, Any],
+    img_cfg: dict[str, Any],
+    theme: str,
+    cached_mask: tuple[Image.Image, list[list[bool]]] | None = None,
+) -> tuple[str, tuple[Image.Image, list[list[bool]]], dict[str, Any]]:
+    """Render a neofetch SVG string for a given image preset and theme."""
+    img_path = ROOT_DIR / img_cfg["path"]
+    if not img_path.exists():
+        raise FileNotFoundError(f"Source image not found: {img_path}")
+    dots_group, cached_mask, meta = render_dot_matrix_svg_group(
+        img_path,
+        img_cfg,
+        box_x=20.0,
+        box_y=46.0,
+        box_w=296.0,
+        box_h=338.0,
+        theme=theme,
+        cached_mask=cached_mask,
+    )
+    return render_neofetch_svg(cfg, data, theme, dots_group), cached_mask, meta
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate neofetch-style GitHub profile SVGs and README.md")
+    parser.add_argument("--all-previews", action="store_true", help="Also generate preview SVGs for all presets into previews/")
+    parser.add_argument("--preset", type=str, default=None, help="Temporarily override image.active preset")
+    args = parser.parse_args()
+
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     username = cfg["username"]
     top_n_langs = int(cfg["profile"].get("top_languages_count", 3))
 
-    print(f"Fetching live GitHub data for {username}...")
+    preset_name, img_cfg = resolve_image_config(cfg, override_name=args.preset)
+    print(f"Fetching live GitHub data for {username} (active image preset: {preset_name})...")
     data = fetch_github_data(username, top_n_langs=top_n_langs)
-
-    img_cfg = cfg["image"]
-    img_path = ROOT_DIR / img_cfg["path"]
-    if not img_path.exists():
-        raise FileNotFoundError(f"Source image not found: {img_path}")
 
     hashes: dict[str, str] = {}
     cached_mask = None
 
     for theme in ("dark", "light"):
-        dots_group, cached_mask, meta = render_dot_matrix_svg_group(
-            img_path,
-            img_cfg,
-            box_x=20.0,
-            box_y=46.0,
-            box_w=296.0,
-            box_h=338.0,
-            theme=theme,
-            cached_mask=cached_mask,
-        )
-        print(f"Rendered {theme} dot-matrix: {meta['dots']} dots, bbox={meta['bbox']}")
-
-        neo_svg = render_neofetch_svg(cfg, data, theme, dots_group)
+        neo_svg, cached_mask, meta = render_preset_neofetch(cfg, data, img_cfg, theme, cached_mask=cached_mask)
+        print(f"Rendered {preset_name} ({theme}): {meta['dots']} dots, bbox={meta['bbox']}")
         hashes[f"neofetch-{theme}.svg"] = write_svg_with_hash(f"neofetch-{theme}.svg", neo_svg)
 
         for link in cfg["links"]:
@@ -1173,6 +1234,16 @@ def main() -> None:
     readme_content = build_readme(cfg, hashes)
     README_PATH.write_text(readme_content, encoding="utf-8")
     print(f"Generated {len(hashes)} SVGs and updated {README_PATH.name}.")
+
+    if args.all_previews and "presets" in cfg.get("image", {}):
+        PREVIEWS_DIR.mkdir(parents=True, exist_ok=True)
+        for pname, pcfg in cfg["image"]["presets"].items():
+            p_mask = None
+            for theme in ("dark", "light"):
+                p_svg, p_mask, p_meta = render_preset_neofetch(cfg, data, pcfg, theme, cached_mask=p_mask)
+                out_path = PREVIEWS_DIR / f"neofetch-{pname}-{theme}.svg"
+                out_path.write_text(p_svg, encoding="utf-8")
+            print(f"Previewed {pname}: {p_meta['dots']} dots -> previews/neofetch-{pname}-{{dark,light}}.svg")
 
 
 if __name__ == "__main__":

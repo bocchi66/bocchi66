@@ -11,6 +11,7 @@ on:
     paths:
       - "profile.config.json"
       - "scripts/**"
+      - "image/**"
       - "*.webp"
       - "*.png"
       - "*.jpg"
