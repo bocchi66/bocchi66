@@ -3,7 +3,7 @@
   "repo": "bocchi66/bocchi66",
   "branch": "main",
   "image": {
-    "active": "anon-soyo",
+    "active": "anon3",
     "presets": {
       "anon": {
         "path": "image/anon.webp",
