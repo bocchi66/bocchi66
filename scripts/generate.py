@@ -615,7 +615,7 @@ def format_uptime(created_at_iso: str, custom_since: str = "") -> str:
     """Compute 'X yrs Y days' from custom_since or GitHub created_at."""
     today = dt.datetime.now(dt.timezone.utc).date()
     if custom_since.strip():
-        start = dt.date.fromisoformat(custom_since.strip())
+        start = dt.date.fromisoformat(custom_since.strip()[:10])
     else:
         start = dt.date.fromisoformat(created_at_iso[:10])
     total_days = max(0, (today - start).days)
@@ -753,6 +753,15 @@ def _button_icon_svg(icon: str, color: str) -> str:
             f'<g transform="translate(18, 20)" stroke="{color}" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round">'
             f'<path d="M2.5 2.5 L15.5 15.5"/>'
             f'<path d="M15.5 2.5 L2.5 15.5"/>'
+            f"</g>"
+        )
+    if icon == "bilibili":
+        return (
+            f'<g transform="translate(18, 20)" stroke="{color}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+            f'<path d="M5.5 2 L8.2 5 M12.5 2 L9.8 5"/>'
+            f'<rect x="2" y="5" width="14" height="10.5" rx="2.5"/>'
+            f'<line x1="6" y1="9" x2="6" y2="11"/>'
+            f'<line x1="12" y1="9" x2="12" y2="11"/>'
             f"</g>"
         )
     if icon == "mail":
