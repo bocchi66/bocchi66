@@ -3,7 +3,7 @@
   "repo": "bocchi66/bocchi66",
   "branch": "main",
   "image": {
-    "active": "anon3",
+    "active": "anon-soyo",
     "presets": {
       "anon": {
         "path": "image/anon.webp",
@@ -44,13 +44,6 @@
         "fill_bottom_hem": false,
         "grid_cols": 48,
         "grid_rows": 48
-      },
-      "anon3": {
-        "path": "image/anon3.jpg",
-        "matting": "none",
-        "corner_radius": 0.12,
-        "grid_cols": 44,
-        "grid_rows": 44
       },
       "soyo": {
         "path": "image/soyo.jpg",
