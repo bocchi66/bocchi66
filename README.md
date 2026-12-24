@@ -1,8 +1,8 @@
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=ab480faa">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-light.svg?v=556bcec2">
-  <img alt="bocchi66 neofetch terminal card" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=ab480faa">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=0f96e7bb">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-light.svg?v=f04d3362">
+  <img alt="bocchi66 neofetch terminal card" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=0f96e7bb">
 </picture>
 </p>
 

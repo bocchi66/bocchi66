@@ -3,7 +3,7 @@
   "repo": "bocchi66/bocchi66",
   "branch": "main",
   "image": {
-    "active": "soyo2",
+    "active": "anon",
     "presets": {
       "anon": {
         "path": "image/anon.webp",
@@ -42,17 +42,6 @@
         "fill_bottom_hem": false,
         "grid_cols": 44,
         "grid_rows": 44
-      },
-      "soyo2": {
-        "path": "image/soyo2.jpg",
-        "matting": "color",
-        "color_dist_threshold": 68,
-        "hue_tolerance": 0.06,
-        "bg_val_tolerance": 0.25,
-        "min_component_ratio": 0.03,
-        "fill_bottom_hem": false,
-        "grid_cols": 48,
-        "grid_rows": 38
       }
     }
   },
