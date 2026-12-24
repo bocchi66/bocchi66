@@ -684,9 +684,10 @@ def render_dot_matrix_svg_group(
                     cell_total += 1
                     if m_row[px]:
                         px_val = pixels[row_off + px]
+                        orig_val = orig_pixels[row_off + px]
                         r, g, b = px_val[0], px_val[1], px_val[2]
                         fg_samples.append((r, g, b))
-                        if not _is_bg_hue_spill(r, g, b):
+                        if not _is_bg_hue_spill(r, g, b) and not _is_bg_hue_spill(orig_val[0], orig_val[1], orig_val[2]):
                             clean_samples.append((r, g, b))
 
             fg_count = len(fg_samples)

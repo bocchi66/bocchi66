@@ -1,8 +1,14 @@
 <p align="center">
 <picture>
+<<<<<<< HEAD
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=66e0ebf4">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-light.svg?v=84492ef8">
   <img alt="bocchi66 neofetch terminal card" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=66e0ebf4">
+=======
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=ef9963fd">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-light.svg?v=6631c30d">
+  <img alt="bocchi66 neofetch terminal card" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=ef9963fd">
+>>>>>>> 29d11f6 (commit)
 </picture>
 </p>
 

@@ -3,21 +3,25 @@
   "repo": "bocchi66/bocchi66",
   "branch": "main",
   "image": {
-    "active": "anon",
+    "active": "anon3",
     "presets": {
       "anon": {
         "path": "image/anon.webp",
-        "matting": "warm_wall",
+        "matting": "color",
         "color_dist_threshold": 55,
         "hue_tolerance": 0.08,
         "min_component_ratio": 0.03,
+        "feature_enhance": true,
+        "contrast": 1.32,
+        "saturation": 1.25,
+        "line_boost": 0.52,
         "fill_bottom_hem": true,
         "grid_cols": 46,
         "grid_rows": 58
       },
       "anon-soyo": {
         "path": "image/anon-soyo.png",
-        "matting": "warm_wall",
+        "matting": "color",
         "color_dist_threshold": 48,
         "hue_tolerance": 0.06,
         "bg_val_tolerance": 0.22,
@@ -59,7 +63,7 @@
       },
       "soyo2": {
         "path": "image/soyo2.jpg",
-        "matting": "warm_wall",
+        "matting": "color",
         "color_dist_threshold": 68,
         "hue_tolerance": 0.06,
         "bg_val_tolerance": 0.25,
