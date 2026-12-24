@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 
 try:
     import requests as _requests
@@ -335,9 +335,15 @@ def extract_foreground_mask(
     hue_tolerance: float = 0.08,
     min_component_ratio: float = 0.03,
     bg_val_tolerance: float = 0.28,
+    trim_right: float = 0.0,
+    wall_sat_threshold: float = 0.16,
+    wall_val_min: float = 0.72,
 ) -> tuple[Image.Image, list[list[bool]]]:
-    """Remove background (saturation-based for white/gray, flood+components for color, or none) and return resized RGBA + fg mask."""
+    """Remove background (saturation-based for white/gray, flood+components for color/warm_wall, or none) and return resized RGBA + fg mask."""
     rgba = img.convert("RGBA")
+    if 0.0 < trim_right < 0.5:
+        rw, rh = rgba.size
+        rgba = rgba.crop((0, 0, max(1, int(round(rw * (1.0 - trim_right)))), rh))
     w, h = rgba.size
     max_dim = 360
     if max(w, h) > max_dim:
@@ -386,18 +392,28 @@ def extract_foreground_mask(
             # Use saturation rather than brightness so white background & gray drop shadows are both caught
             _, s, v = _rgb_to_hsv(r, g, b)
             return s < white_sat_threshold and v > 0.35
+        if mode == "warm_wall":
+            _, s_p, v_p = _rgb_to_hsv(r, g, b)
+            is_pink = (r - g > 10) and (b >= g - 2)
+            if not is_pink and s_p < wall_sat_threshold and v_p >= wall_val_min:
+                return True
+            cx_p = idx % w
+            if cx_p >= w - 12 and r > g > b and s_p < 0.30 and v_p < 0.88:
+                return True
+            return False
         dist = math.sqrt((r - br) ** 2 + (g - bg_c) ** 2 + (b - bb) ** 2)
         if dist < color_dist_threshold:
             return True
         h_p, s_p, v_p = _rgb_to_hsv(r, g, b)
         return s_p > 0.25 and abs(v_p - bv) <= bg_val_tolerance and _circular_hue_dist(h_p, bh) < hue_tolerance
 
-    # 4-connected BFS flood fill from all image borders
+    # 4-connected BFS flood fill from image borders (skip bottom edge for warm_wall)
     is_bg = [False] * (w * h)
     q: deque[int] = deque()
 
+    y_borders = (0,) if mode == "warm_wall" else (0, h - 1)
     for x in range(w):
-        for y in (0, h - 1):
+        for y in y_borders:
             idx = y * w + x
             if not is_bg[idx] and is_bg_pixel(idx):
                 is_bg[idx] = True
@@ -564,12 +580,23 @@ def render_dot_matrix_svg_group(
             hue_tolerance=float(img_cfg.get("hue_tolerance", 0.08)),
             min_component_ratio=float(img_cfg.get("min_component_ratio", 0.03)),
             bg_val_tolerance=float(img_cfg.get("bg_val_tolerance", 0.28)),
+            trim_right=float(img_cfg.get("trim_right", 0.0)),
+            wall_sat_threshold=float(img_cfg.get("wall_sat_threshold", 0.16)),
+            wall_val_min=float(img_cfg.get("wall_val_min", 0.72)),
         )
     else:
         rgba, mask = cached_mask
 
     w, h = rgba.size
-    pixels = list(rgba.get_flattened_data() if hasattr(rgba, "get_flattened_data") else rgba.getdata())
+    orig_pixels = list(rgba.get_flattened_data() if hasattr(rgba, "get_flattened_data") else rgba.getdata())
+    feature_enhance = bool(img_cfg.get("feature_enhance", False))
+    if feature_enhance:
+        enh = rgba.convert("RGB").filter(ImageFilter.UnsharpMask(radius=2.0, percent=190, threshold=2))
+        enh = ImageEnhance.Contrast(enh).enhance(float(img_cfg.get("contrast", 1.42)))
+        enh = ImageEnhance.Color(enh).enhance(float(img_cfg.get("saturation", 1.32)))
+        pixels = list(enh.get_flattened_data() if hasattr(enh, "get_flattened_data") else enh.getdata())
+    else:
+        pixels = orig_pixels
 
     # Tight bounding box around foreground
     xs = [x for y in range(h) for x in range(w) if mask[y][x]]
@@ -612,12 +639,12 @@ def render_dot_matrix_svg_group(
     # Detect background mode & hue from upper border strip for color de-fringing
     b_samples: list[tuple[int, int, int]] = []
     for bx in range(0, w, max(1, w // 24)):
-        r, g, b, a = pixels[bx]
+        r, g, b, a = orig_pixels[bx]
         if a >= 16:
             b_samples.append((r, g, b))
     for by in range(0, max(1, h // 2), max(1, h // 24)):
         for bx in (0, w - 1):
-            r, g, b, a = pixels[by * w + bx]
+            r, g, b, a = orig_pixels[by * w + bx]
             if a >= 16:
                 b_samples.append((r, g, b))
     if b_samples:
@@ -637,6 +664,8 @@ def render_dot_matrix_svg_group(
         hh, ss, vv = _rgb_to_hsv(r, g, b)
         return ss > min_s and vv > 0.45 and _circular_hue_dist(hh, bh) < tol
 
+    line_boost = float(img_cfg.get("line_boost", 0.58)) if feature_enhance else 0.0
+
     grid: list[list[tuple[int, int, int] | None]] = [[None] * cols for _ in range(rows)]
     for gy in range(rows):
         y0 = crop_y0 + int(gy * ch / rows)
@@ -645,10 +674,8 @@ def render_dot_matrix_svg_group(
             x0 = crop_x0 + int(gx * cw / cols)
             x1 = max(x0 + 1, crop_x0 + int((gx + 1) * cw / cols))
 
-            fg_r = fg_g = fg_b = 0
-            fg_count = 0
-            clean_r = clean_g = clean_b = 0
-            clean_count = 0
+            fg_samples: list[tuple[int, int, int]] = []
+            clean_samples: list[tuple[int, int, int]] = []
             cell_total = 0
             for py in range(y0, min(y1, h)):
                 row_off = py * w
@@ -656,24 +683,42 @@ def render_dot_matrix_svg_group(
                 for px in range(x0, min(x1, w)):
                     cell_total += 1
                     if m_row[px]:
-                        r, g, b, _ = pixels[row_off + px]
-                        fg_r += r
-                        fg_g += g
-                        fg_b += b
-                        fg_count += 1
+                        px_val = pixels[row_off + px]
+                        r, g, b = px_val[0], px_val[1], px_val[2]
+                        fg_samples.append((r, g, b))
                         if not _is_bg_hue_spill(r, g, b):
-                            clean_r += r
-                            clean_g += g
-                            clean_b += b
-                            clean_count += 1
+                            clean_samples.append((r, g, b))
 
+            fg_count = len(fg_samples)
             if cell_total == 0 or fg_count / cell_total < 0.35:
                 continue
 
-            if clean_count > 0:
-                grid[gy][gx] = (clean_r // clean_count, clean_g // clean_count, clean_b // clean_count)
-            else:
-                grid[gy][gx] = (fg_r // fg_count, fg_g // fg_count, fg_b // fg_count)
+            use_samples = clean_samples if clean_samples else fg_samples
+            n_samp = len(use_samples)
+            ar = sum(p[0] for p in use_samples) // n_samp
+            ag = sum(p[1] for p in use_samples) // n_samp
+            ab = sum(p[2] for p in use_samples) // n_samp
+
+            if line_boost > 0.0 and n_samp >= 4:
+                scored = sorted(
+                    ((0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2], p) for p in use_samples),
+                    key=lambda item: item[0],
+                )
+                q_n = max(1, n_samp // 4)
+                dark_pts = [item[1] for item in scored[:q_n]]
+                dr = sum(p[0] for p in dark_pts) // q_n
+                dg = sum(p[1] for p in dark_pts) // q_n
+                db = sum(p[2] for p in dark_pts) // q_n
+                mean_lum = 0.2126 * ar + 0.7152 * ag + 0.0722 * ab
+                dark_lum = 0.2126 * dr + 0.7152 * dg + 0.0722 * db
+                diff = mean_lum - dark_lum
+                if diff > 14.0:
+                    weight = min(line_boost, line_boost * ((diff - 14.0) / 55.0))
+                    ar = int(round(ar * (1.0 - weight) + dr * weight))
+                    ag = int(round(ag * (1.0 - weight) + dg * weight))
+                    ab = int(round(ab * (1.0 - weight) + db * weight))
+
+            grid[gy][gx] = (ar, ag, ab)
 
     if bg_mode == "none":
         # Rounded-rectangle corner clipping for full-frame anime screencaps
@@ -689,7 +734,7 @@ def render_dot_matrix_svg_group(
                     if dx * dx + dy * dy > rad_cells * rad_cells:
                         grid[y][x] = None
     else:
-        if bg_mode == "color":
+        if bg_mode in ("color", "warm_wall"):
             # 2x2 morphological opening: prune 1-dot-wide stray hair tendrils & bottom-left spikes
             keep = [[False] * cols for _ in range(rows)]
             for y in range(rows - 1):

@@ -28,10 +28,18 @@
       },
       "anon2": {
         "path": "image/anon2.png",
-        "matting": "none",
-        "corner_radius": 0.12,
-        "grid_cols": 44,
-        "grid_rows": 44
+        "matting": "warm_wall",
+        "trim_right": 0.04,
+        "wall_sat_threshold": 0.16,
+        "wall_val_min": 0.72,
+        "min_component_ratio": 0.03,
+        "feature_enhance": true,
+        "contrast": 1.42,
+        "saturation": 1.32,
+        "line_boost": 0.58,
+        "fill_bottom_hem": false,
+        "grid_cols": 48,
+        "grid_rows": 48
       },
       "anon3": {
         "path": "image/anon3.jpg",
