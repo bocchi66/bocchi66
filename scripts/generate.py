@@ -708,13 +708,23 @@ def render_dot_matrix_svg_group(
                 if (x, y) not in largest_pts:
                     grid[y][x] = None
 
-    # Smooth 1-dot bottom-edge notches
-    for y in (rows - 2, rows - 1):
-        if y <= 0:
-            continue
-        for x in range(1, cols - 1):
-            if grid[y][x] is None and grid[y - 1][x] is not None and grid[y][x - 1] is not None and grid[y][x + 1] is not None:
-                grid[y][x] = grid[y - 1][x]
+    # Fill bottom-hem overhangs (extends left hair & bottom edge smoothly down to the hem)
+    start_y = max(1, int(rows * 0.84))
+    for y in range(start_y, rows):
+        for x in range(cols):
+            if grid[y][x] is None and grid[y - 1][x] is not None:
+                above = grid[y - 1][x]
+                assert above is not None
+                if x + 1 < cols and grid[y][x + 1] is not None:
+                    right = grid[y][x + 1]
+                    assert right is not None
+                    grid[y][x] = (
+                        (above[0] * 3 + right[0]) // 4,
+                        (above[1] * 3 + right[1]) // 4,
+                        (above[2] * 3 + right[2]) // 4,
+                    )
+                else:
+                    grid[y][x] = above
 
     # Final background-hue spill guard on emitted dots
     if bg_mode == "color":
