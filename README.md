@@ -1,27 +1,27 @@
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=b9b8d6ac">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-light.svg?v=004f7b36">
-  <img alt="bocchi66 neofetch terminal card" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=b9b8d6ac">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=3a35e850">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-light.svg?v=9445debd">
+  <img alt="bocchi66 neofetch terminal card" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=3a35e850">
 </picture>
 </p>
 
 <p align="center">
-  <a href="https://blog.mygo.icu">
+  <a href="https://er.mygo.icu" target="_blank" rel="noopener noreferrer">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/btn-1-dark.svg?v=914c00a9">
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/btn-1-light.svg?v=03a1f7da">
       <img alt="Blog" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/btn-1-dark.svg?v=914c00a9" width="274">
     </picture>
   </a>
-  <a href="https://space.bilibili.com/344420424">
+  <a href="https://space.bilibili.com/344420424" target="_blank" rel="noopener noreferrer">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/btn-2-dark.svg?v=37f5cf9e">
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/btn-2-light.svg?v=aa02a379">
       <img alt="bilibili" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/btn-2-dark.svg?v=37f5cf9e" width="274">
     </picture>
   </a>
-  <a href="mailto:bocchi23333@qq.com">
+  <a href="mailto:bocchi23333@qq.com" target="_blank" rel="noopener noreferrer">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/btn-3-dark.svg?v=613bab4b">
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/btn-3-light.svg?v=364bbee8">
@@ -32,8 +32,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-dark.svg?v=4306e5fe">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-light.svg?v=f1292a11">
-  <img alt="bocchi66 contribution heatmap" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-dark.svg?v=4306e5fe">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-dark.svg?v=3d5b682f">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-light.svg?v=dfc185a4">
+  <img alt="bocchi66 contribution heatmap" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-dark.svg?v=3d5b682f">
 </picture>
 </p>

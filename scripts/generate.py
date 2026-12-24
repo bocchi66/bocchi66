@@ -149,7 +149,7 @@ def http_get_json(url: str, accept: str = "application/vnd.github+json") -> tupl
         return status, {}
 
 
-def fetch_github_data(username: str, top_n_langs: int = 4) -> dict[str, Any]:
+def fetch_github_data(username: str, top_n_langs: int = 3) -> dict[str, Any]:
     """Fetch live profile, repositories, commit count, and contributions from GitHub."""
     status, user = http_get_json(f"https://api.github.com/users/{username}")
     if status != 200 or not isinstance(user, dict) or "login" not in user:
@@ -941,7 +941,7 @@ def build_readme(cfg: dict[str, Any], hashes: dict[str, str]) -> str:
         dark_url = f"{base}/{dark_f}?v={hashes[dark_f]}"
         light_url = f"{base}/{light_f}?v={hashes[light_f]}"
         btn_blocks.append(
-            f'  <a href="{url}">\n'
+            f'  <a href="{url}" target="_blank" rel="noopener noreferrer">\n'
             f"    <picture>\n"
             f'      <source media="(prefers-color-scheme: dark)" srcset="{dark_url}">\n'
             f'      <source media="(prefers-color-scheme: light)" srcset="{light_url}">\n'
@@ -964,7 +964,7 @@ def build_readme(cfg: dict[str, Any], hashes: dict[str, str]) -> str:
 def main() -> None:
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     username = cfg["username"]
-    top_n_langs = int(cfg["profile"].get("top_languages_count", 4))
+    top_n_langs = int(cfg["profile"].get("top_languages_count", 3))
 
     print(f"Fetching live GitHub data for {username}...")
     data = fetch_github_data(username, top_n_langs=top_n_langs)
