@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="274" height="58" viewBox="0 0 274 58" role="img" aria-label="X / Twitter">
+  <style>
+    text { font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+  <rect x="0.5" y="0.5" width="273" height="57" rx="10" fill="#16161e" stroke="#313244"/>
+  <rect x="1" y="10" width="3" height="38" rx="1.5" fill="#ff8fab"/>
+  <g transform="translate(18, 20)" stroke="#ff8fab" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 2.5 L15.5 15.5"/><path d="M15.5 2.5 L2.5 15.5"/></g>
+  <text x="48" y="26" font-size="13.5" font-weight="700" fill="#cdd6f4">X / Twitter</text>
+  <text x="48" y="43" font-size="11.5" fill="#9399b2">@bocchi66</text>
+  <text x="252" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#f5a9b8">&#8599;</text>
+</svg>

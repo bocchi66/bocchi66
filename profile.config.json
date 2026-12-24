@@ -1,0 +1,49 @@
+{
+  "username": "bocchi66",
+  "repo": "bocchi66/bocchi66",
+  "branch": "main",
+  "image": {
+    "path": "anon.webp",
+    "matting": "auto",
+    "white_sat_threshold": 0.12,
+    "color_dist_threshold": 55,
+    "hue_tolerance": 0.08,
+    "min_component_ratio": 0.03,
+    "grid_cols": 46,
+    "grid_rows": 58
+  },
+  "terminal": {
+    "host": "github",
+    "title": "bocchi66@github: ~"
+  },
+  "profile": {
+    "os": "Windows 10 / MacOS",
+    "uptime_since": "2017-06-19T09:14:46Z",
+    "focus": "Full-Stack / Coding / Anime",
+    "contact": "github.com/bocchi66",
+    "top_languages_count": 4
+  },
+  "links": [
+    {
+      "id": "btn-1",
+      "label": "Blog",
+      "sublabel": "notes & posts",
+      "icon": "globe",
+      "url": "https://blog.mygo.icu"
+    },
+    {
+      "id": "btn-2",
+      "label": "bilibili",
+      "sublabel": "@bocchi66",
+      "icon": "twitter",
+      "url": "https://space.bilibili.com/344420424"
+    },
+    {
+      "id": "btn-3",
+      "label": "Email",
+      "sublabel": "bocchi23333@qq.com",
+      "icon": "mail",
+      "url": "mailto:bocchi23333@qq.com"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="274" height="58" viewBox="0 0 274 58" role="img" aria-label="Email">
+  <style>
+    text { font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+  <rect x="0.5" y="0.5" width="273" height="57" rx="10" fill="#f8f9fc" stroke="#dce0e8"/>
+  <rect x="1" y="10" width="3" height="38" rx="1.5" fill="#c23b68"/>
+  <g transform="translate(18, 20)" stroke="#c23b68" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="15" height="12" rx="2"/><path d="M2 4 L9 10 L16 4"/></g>
+  <text x="48" y="26" font-size="13.5" font-weight="700" fill="#2c2f3e">Email</text>
+  <text x="48" y="43" font-size="11.5" fill="#6c7086">hello@bocchi66.dev</text>
+  <text x="252" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#d64f7a">&#8599;</text>
+</svg>
