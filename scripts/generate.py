@@ -429,6 +429,43 @@ def extract_foreground_mask(
                 is_bg[n] = True
                 q.append(n)
 
+    if mode == "color":
+        # Global interior background-color pass to catch enclosed pockets (e.g., trapped between hair strands)
+        for i in range(w * h):
+            if not is_bg[i]:
+                r, g, b, a = pixels[i]
+                if a < 16:
+                    is_bg[i] = True
+                    continue
+                dist = math.sqrt((r - br) ** 2 + (g - bg_c) ** 2 + (b - bb) ** 2)
+                if dist < color_dist_threshold:
+                    is_bg[i] = True
+                    continue
+                h_p, s_p, v_p = _rgb_to_hsv(r, g, b)
+                if s_p > 0.20 and v_p > 0.48 and _circular_hue_dist(h_p, bh) < hue_tolerance:
+                    is_bg[i] = True
+
+        # 1px anti-aliased fringe erosion for pixels adjacent to background with residual bg hue spill
+        bg_snap = list(is_bg)
+        spill_tol = hue_tolerance * 1.25
+        for y in range(h):
+            row_off = y * w
+            for x in range(w):
+                idx = row_off + x
+                if bg_snap[idx]:
+                    continue
+                adj_bg = (
+                    (x > 0 and bg_snap[idx - 1])
+                    or (x + 1 < w and bg_snap[idx + 1])
+                    or (y > 0 and bg_snap[idx - w])
+                    or (y + 1 < h and bg_snap[idx + w])
+                )
+                if adj_bg:
+                    r, g, b, _ = pixels[idx]
+                    h_p, s_p, v_p = _rgb_to_hsv(r, g, b)
+                    if s_p > 0.15 and v_p > 0.45 and _circular_hue_dist(h_p, bh) < spill_tol:
+                        is_bg[idx] = True
+
     # Connected-components filter on remaining foreground to remove floating text/noise
     fg = [not b for b in is_bg]
     visited = [False] * (w * h)
@@ -561,7 +598,36 @@ def render_dot_matrix_svg_group(
     offset_x = box_x + (box_w - cols * pitch) / 2.0
     offset_y = box_y + (box_h - rows * pitch) / 2.0
 
-    circles: list[str] = []
+    # Detect background mode & hue from border strip for color de-fringing
+    b_samples: list[tuple[int, int, int]] = []
+    for bx in range(0, w, max(1, w // 24)):
+        for by in (0, h - 1):
+            r, g, b, a = pixels[by * w + bx]
+            if a >= 16:
+                b_samples.append((r, g, b))
+    for by in range(0, h, max(1, h // 24)):
+        for bx in (0, w - 1):
+            r, g, b, a = pixels[by * w + bx]
+            if a >= 16:
+                b_samples.append((r, g, b))
+    if b_samples:
+        bh, bs, bv = _rgb_to_hsv(
+            int(statistics.median(p[0] for p in b_samples)),
+            int(statistics.median(p[1] for p in b_samples)),
+            int(statistics.median(p[2] for p in b_samples)),
+        )
+    else:
+        bh, bs, bv = 0.0, 0.0, 1.0
+    matting_cfg = str(img_cfg.get("matting", "auto"))
+    bg_mode = ("white" if (bs < 0.14 and bv > 0.80) else "color") if matting_cfg == "auto" else matting_cfg
+
+    def _is_bg_hue_spill(r: int, g: int, b: int, tol: float = 0.095, min_s: float = 0.16) -> bool:
+        if bg_mode != "color":
+            return False
+        hh, ss, vv = _rgb_to_hsv(r, g, b)
+        return ss > min_s and vv > 0.45 and _circular_hue_dist(hh, bh) < tol
+
+    grid: list[list[tuple[int, int, int] | None]] = [[None] * cols for _ in range(rows)]
     for gy in range(rows):
         y0 = crop_y0 + int(gy * ch / rows)
         y1 = max(y0 + 1, crop_y0 + int((gy + 1) * ch / rows))
@@ -571,6 +637,8 @@ def render_dot_matrix_svg_group(
 
             fg_r = fg_g = fg_b = 0
             fg_count = 0
+            clean_r = clean_g = clean_b = 0
+            clean_count = 0
             cell_total = 0
             for py in range(y0, min(y1, h)):
                 row_off = py * w
@@ -583,13 +651,104 @@ def render_dot_matrix_svg_group(
                         fg_g += g
                         fg_b += b
                         fg_count += 1
+                        if not _is_bg_hue_spill(r, g, b):
+                            clean_r += r
+                            clean_g += g
+                            clean_b += b
+                            clean_count += 1
 
             if cell_total == 0 or fg_count / cell_total < 0.35:
                 continue
 
-            ar = fg_r // fg_count
-            ag = fg_g // fg_count
-            ab = fg_b // fg_count
+            if clean_count > 0:
+                grid[gy][gx] = (clean_r // clean_count, clean_g // clean_count, clean_b // clean_count)
+            else:
+                grid[gy][gx] = (fg_r // fg_count, fg_g // fg_count, fg_b // fg_count)
+
+    # 2x2 morphological opening: prune 1-dot-wide stray hair tendrils & bottom-left spikes
+    keep = [[False] * cols for _ in range(rows)]
+    for y in range(rows - 1):
+        for x in range(cols - 1):
+            if (
+                grid[y][x] is not None
+                and grid[y][x + 1] is not None
+                and grid[y + 1][x] is not None
+                and grid[y + 1][x + 1] is not None
+            ):
+                keep[y][x] = True
+                keep[y][x + 1] = True
+                keep[y + 1][x] = True
+                keep[y + 1][x + 1] = True
+    for y in range(rows):
+        for x in range(cols):
+            if not keep[y][x]:
+                grid[y][x] = None
+
+    # Keep only largest 4-connected component on dot grid
+    g_vis = [[False] * cols for _ in range(rows)]
+    g_comps: list[list[tuple[int, int]]] = []
+    for y in range(rows):
+        for x in range(cols):
+            if grid[y][x] is not None and not g_vis[y][x]:
+                comp_pts: list[tuple[int, int]] = []
+                gq: deque[tuple[int, int]] = deque([(x, y)])
+                g_vis[y][x] = True
+                while gq:
+                    cx_g, cy_g = gq.popleft()
+                    comp_pts.append((cx_g, cy_g))
+                    for nx, ny in ((cx_g - 1, cy_g), (cx_g + 1, cy_g), (cx_g, cy_g - 1), (cx_g, cy_g + 1)):
+                        if 0 <= nx < cols and 0 <= ny < rows and grid[ny][nx] is not None and not g_vis[ny][nx]:
+                            g_vis[ny][nx] = True
+                            gq.append((nx, ny))
+                g_comps.append(comp_pts)
+    if len(g_comps) > 1:
+        largest_pts = set(max(g_comps, key=len))
+        for y in range(rows):
+            for x in range(cols):
+                if (x, y) not in largest_pts:
+                    grid[y][x] = None
+
+    # Smooth 1-dot bottom-edge notches
+    for y in (rows - 2, rows - 1):
+        if y <= 0:
+            continue
+        for x in range(1, cols - 1):
+            if grid[y][x] is None and grid[y - 1][x] is not None and grid[y][x - 1] is not None and grid[y][x + 1] is not None:
+                grid[y][x] = grid[y - 1][x]
+
+    # Final background-hue spill guard on emitted dots
+    if bg_mode == "color":
+        for y in range(rows):
+            for x in range(cols):
+                cell = grid[y][x]
+                if cell is not None and _is_bg_hue_spill(*cell, tol=0.09, min_s=0.15):
+                    nbrs = []
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            if dx == 0 and dy == 0:
+                                continue
+                            nx, ny = x + dx, y + dy
+                            if 0 <= nx < cols and 0 <= ny < rows and grid[ny][nx] is not None:
+                                nc = grid[ny][nx]
+                                assert nc is not None
+                                if not _is_bg_hue_spill(*nc, tol=0.09, min_s=0.15):
+                                    nbrs.append(nc)
+                    if nbrs:
+                        grid[y][x] = (
+                            sum(p[0] for p in nbrs) // len(nbrs),
+                            sum(p[1] for p in nbrs) // len(nbrs),
+                            sum(p[2] for p in nbrs) // len(nbrs),
+                        )
+                    else:
+                        grid[y][x] = None
+
+    circles: list[str] = []
+    for gy in range(rows):
+        for gx in range(cols):
+            cell = grid[gy][gx]
+            if cell is None:
+                continue
+            ar, ag, ab = cell
             lum = (0.2126 * ar + 0.7152 * ag + 0.0722 * ab) / 255.0
 
             # Subtle halftone modulation: keep dots well-formed and crisp
