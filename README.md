@@ -1,8 +1,8 @@
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=0f96e7bb">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-light.svg?v=f04d3362">
-  <img alt="bocchi66 neofetch terminal card" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=0f96e7bb">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=95fe6b5d">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-light.svg?v=f9e64c28">
+  <img alt="bocchi66 neofetch terminal card" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/neofetch-dark.svg?v=95fe6b5d">
 </picture>
 </p>
 
@@ -32,8 +32,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-dark.svg?v=34189758">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-light.svg?v=358389e1">
-  <img alt="bocchi66 contribution heatmap" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-dark.svg?v=34189758">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-dark.svg?v=5cc371b2">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-light.svg?v=0aed96cb">
+  <img alt="bocchi66 contribution heatmap" src="https://raw.githubusercontent.com/bocchi66/bocchi66/main/assets/heatmap-dark.svg?v=5cc371b2">
 </picture>
 </p>
